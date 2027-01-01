@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skyline intercept</title>
+<meta name="claude:search" content="A first-person 3D jet fighter game, an arcade flight simulator seen from inside the cockpit. Fly over a large city on a bay, shoot down enemy fighters and destroy bombers before their bombs level the skyline. Waves get harder, with an upgrade to pick after each one. Realistic lighting at sunset, night and day, a green head-up display and working cockpit screens. Plays with mouse, keyboard or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@700&display=swap">
+<style>
+:root{--bg:#171b1c;--b2:#2b3233;--ink:#f3f1ea;--dim:#b9bdb6;--hot:#ff6a3c;--grn:#6dffa6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:400 16px/1.45 B612,Verdana,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#game,#sym{position:fixed;inset:0;width:100%;height:100%;display:block}
+#game{touch-action:none}#sym{pointer-events:none}
+.fly #game{cursor:none}
+button{font:700 16px/1.15 B612,Verdana,sans-serif;color:var(--ink);background:var(--b2);border:0;min-height:44px;padding:8px 14px;border-radius:3px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#3c4647}
+button:focus-visible,input:focus-visible{outline:3px solid var(--grn);outline-offset:2px}
+button.go{background:var(--hot);color:#1d0a03;font-size:19px;min-height:54px;padding:8px 26px}
+button.go:hover{background:#ff8258}button:disabled{opacity:.6;cursor:wait}
+#hud{position:fixed;inset:10px 12px auto;display:flex;justify-content:space-between;gap:12px;align-items:start;pointer-events:none}
+#bars{display:grid;grid-template-columns:auto 130px;gap:5px 9px;align-items:center;background:#0d1112b8;padding:9px 11px;border-radius:3px;font-size:13px;line-height:1}
+.bar{height:8px;background:#ffffff26;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:var(--ink)}
+#bCity{background:var(--grn)}#bBoost{background:#ffc078}.low{background:#ff4a2e!important}
+#right{display:flex;gap:8px;align-items:start}
+#nums{text-align:right;line-height:1;background:#0d1112b8;padding:8px 11px;border-radius:3px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#score{display:block;font-size:22px;font-weight:700;margin-bottom:5px}
+#right button{pointer-events:auto;width:44px;padding:0;display:grid;place-items:center;background:#0d1112b8}#right svg{width:21px;height:21px;fill:currentColor}
+#warn{position:fixed;left:50%;top:62%;transform:translateX(-50%);background:#ff4a2e;color:#1d0500;font-weight:700;font-size:18px;padding:7px 15px;border-radius:3px;pointer-events:none;white-space:nowrap}
+#banner{position:fixed;left:16px;right:16px;top:19%;text-align:center;pointer-events:none;text-shadow:0 1px 10px #000b,0 1px 2px #000;transition:opacity .4s;opacity:0}
+#banner b{display:block;font-size:clamp(28px,5vw,44px);line-height:1.1}#banner span{font-size:18px}
+.panel{position:fixed;overflow:auto}
+#menu{left:0;top:0;bottom:0;width:min(430px,100%);background:#171b1cf0;padding:clamp(18px,4vh,44px) 30px;display:flex;flex-direction:column;justify-content:safe center;gap:16px}
+h1,h2{font-weight:700;font-size:clamp(34px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}h2{font-size:clamp(28px,4.5vw,38px)}
+p{margin:0;max-width:60ch}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg button{flex:1}.seg button[aria-pressed=true]{background:var(--ink);color:#171b1c}
+#mNote{font-size:14px;color:var(--dim);margin-top:-8px}
+label{display:flex;gap:10px;align-items:center;min-height:44px;margin-block:-8px;cursor:pointer}input{width:20px;height:20px;accent-color:var(--hot)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 16px;margin:0;font-size:14px}dt{font-weight:700}dd{margin:0;color:var(--dim)}
+#best{color:var(--dim)}
+#dlg{inset:0;background:#101415c9;display:grid;padding:16px}#dlg>div{width:min(880px,100%);display:grid;gap:18px;margin:auto}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#cards button{background:var(--ink);color:#171b1c;text-align:left;padding:16px;display:grid;gap:8px;align-content:start;min-height:186px}#cards button:hover{background:#fff;box-shadow:0 0 0 4px var(--hot)}
+#cards svg{width:46px;height:46px;fill:#c8431a}#cards b{font-size:19px}#cards span{font-weight:400;font-size:15px;line-height:1.35}#cards small{font-size:13px;color:#566062}
+#stats{display:flex;flex-wrap:wrap;gap:10px 32px}#stats div{font-size:15px;color:var(--dim)}#stats b{display:block;font-size:31px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+#touch{position:fixed;right:14px;bottom:16px;display:grid;grid-template-columns:70px 88px;gap:10px;place-items:end}
+#touch button{touch-action:none;border-radius:50%;width:70px;height:70px;padding:0;background:#0d1112a6;border:2px solid #ffffff77;font-size:13px}#touch button.on{background:var(--hot);color:#1d0a03}
+#touch #tGun{width:88px;height:88px;font-size:17px}#touch #tLook{position:fixed;left:14px;bottom:16px}
+@media(max-width:760px){#bars{grid-template-columns:auto 84px}#menu{top:auto;width:100%;max-height:74%;justify-content:start;padding:18px 18px 22px;gap:13px}#warn{font-size:15px;top:58%}
+ #cards{grid-template-columns:1fr}#cards button{min-height:0;grid-template-columns:42px minmax(0,1fr);gap:2px 13px;padding:12px}#cards svg{width:42px;height:42px;grid-row:span 3}}
+@media(max-height:620px) and (min-width:761px){#menu{justify-content:start;gap:11px;padding-block:14px}#cards button{min-height:0}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="View from the cockpit"></canvas><canvas id="sym" aria-hidden="true"></canvas>
+<div id="hud" hidden>
+  <div id="bars"><span>City</span><div class="bar"><i id="bCity"></i></div><span>Hull</span><div class="bar"><i id="bHull"></i></div><span>Boost</span><div class="bar"><i id="bBoost"></i></div></div>
+  <div id="right"><div id="nums"><span id="score">0</span><span id="sub"></span></div>
+    <button id="snd" aria-label="Sound on or off"></button>
+    <button id="pau" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+</div>
+<div id="warn" hidden></div>
+<div id="banner" aria-live="polite"><b></b><span></span></div>
+<div id="touch" hidden><button id="tFlare">Flares</button><button id="tBoost">Boost</button><button id="tMis">Missile</button><button id="tGun">Guns</button><button id="tLook">Look</button></div>
+<section id="menu" class="panel">
+  <h1>Skyline intercept</h1>
+  <p>Bombers are heading for the city. Get in the cockpit, find them and shoot them down before they drop their bombs.</p>
+  <div id="diff" class="row seg" role="group" aria-label="Difficulty"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button></div>
+  <div id="mode" class="row seg" role="group" aria-label="Flight controls"><button data-m="0">Assisted flight</button><button data-m="1">Full control</button></div>
+  <p id="mNote"></p>
+  <label><input type="checkbox" id="inv"> Invert up and down, like a real stick</label>
+  <div class="row"><button id="start" class="go" disabled>Take off</button><button id="cont" hidden></button><span id="load" role="status">Building the city</span></div>
+  <dl id="help"></dl>
+  <p id="best"></p>
+</section>
+<section id="dlg" class="panel" hidden><div><h2 id="dT"></h2><p id="dP"></p><div id="stats"></div><div id="cards"></div><div class="row" id="dB"></div></div></section>
+<script>addEventListener('error',()=>{const l=document.getElementById('load');if(l&&!l.hidden)l.textContent='The 3D view could not start. Try a recent browser with graphics acceleration turned on.'},true)</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="world.js"></script>
+<script src="cockpit.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
